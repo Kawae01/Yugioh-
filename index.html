@@ -1,0 +1,1616 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070d16">
+<meta name="description" content="YGO Combo Duel — Simulador avançado estilo Master Duel para navegador e iOS.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<title>YGO Combo Duel — Master Edition</title>
+<style>
+:root {
+  --bg-deep: #060b14;
+  --bg-panel: rgba(13, 23, 38, 0.92);
+  --bg-glass: rgba(18, 32, 52, 0.85);
+  --border-cyan: #2b6cb0;
+  --cyan-glow: #38bdf8;
+  --gold: #eab308;
+  --gold-bright: #fde047;
+  --red-opp: #ef4444;
+  --blue-me: #3b82f6;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --zone-bg: rgba(15, 29, 48, 0.72);
+  --zone-border: rgba(56, 189, 248, 0.35);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+  margin: 0;
+  background: radial-gradient(circle at 50% 30%, #10243e 0%, #070d17 60%, #03060b 100%);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  padding: env(safe-area-inset-top) 8px calc(16px + env(safe-area-inset-bottom));
+  overflow-x: hidden;
+}
+
+button, input, select { font: inherit; }
+
+button {
+  background: linear-gradient(180deg, #1e3352 0%, #111e33 100%);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-weight: 600;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+}
+button:active { transform: scale(0.97); }
+button:disabled { opacity: 0.38; pointer-events: none; }
+button.gold {
+  background: linear-gradient(180deg, #ca8a04 0%, #854d0e 100%);
+  border-color: var(--gold-bright);
+  color: #fffbeb;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+}
+button.cyan {
+  background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+  border-color: var(--cyan-glow);
+}
+button.danger {
+  background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%);
+  border-color: #f87171;
+}
+
+/* TOP HUD - MASTER DUEL STYLE */
+.hud-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 4px;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+  margin-bottom: 8px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand-badge {
+  background: linear-gradient(135deg, #eab308, #b45309);
+  color: #090d16;
+  font-weight: 900;
+  font-size: 11px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  letter-spacing: 0.8px;
+}
+.brand h1 { font-size: 15px; margin: 0; letter-spacing: 0.5px; text-transform: uppercase; }
+.hud-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+
+/* LP & TURN BAR */
+.lp-bar-wrap {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(90deg, rgba(29,78,216,0.22) 0%, rgba(15,23,42,0.9) 50%, rgba(185,28,28,0.22) 100%);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+.player-box { display: flex; flex-direction: column; gap: 3px; }
+.player-box.opp { align-items: flex-end; text-align: right; }
+.player-tag { font-size: 9px; font-weight: 800; letter-spacing: 1px; color: var(--cyan-glow); }
+.player-box.opp .player-tag { color: #f87171; }
+.lp-controls { display: flex; align-items: center; gap: 5px; }
+.lp-controls button { padding: 3px 7px; font-size: 11px; }
+.lp-num {
+  font-size: 20px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  text-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+}
+.player-box.opp .lp-num { text-shadow: 0 0 10px rgba(248, 113, 113, 0.6); }
+.lp-meter { width: 100%; height: 4px; background: #0f172a; border-radius: 2px; overflow: hidden; }
+.lp-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #3b82f6); width: 100%; transition: width 0.3s; }
+.player-box.opp .lp-fill { background: linear-gradient(90deg, #ef4444, #f97316); margin-left: auto; }
+
+.turn-hex {
+  background: radial-gradient(circle, #1e293b 0%, #090d16 100%);
+  border: 2px solid var(--gold);
+  border-radius: 10px;
+  padding: 5px 12px;
+  text-align: center;
+  box-shadow: 0 0 12px rgba(234, 179, 8, 0.35);
+}
+.turn-hex small { display: block; font-size: 8px; color: var(--gold); letter-spacing: 1px; }
+.turn-hex strong { font-size: 17px; color: #fff; }
+
+/* PHASE BAR - MASTER DUEL CHIPS */
+.phase-track {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.phase-chip {
+  padding: 6px 2px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-align: center;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: var(--muted);
+}
+.phase-chip.active {
+  background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+  border-color: var(--cyan-glow);
+  color: #fff;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+}
+.phase-chip.battle.active {
+  background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+  border-color: #fca5a5;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.6);
+}
+
+/* MAIN LAYOUT GRID (BOARD + INSPECTOR ON DESKTOP) */
+.arena-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+@media (min-width: 920px) {
+  body { max-width: 1220px; margin: 0 auto; padding: 12px 16px; }
+  .arena-layout { grid-template-columns: 290px 1fr; align-items: start; }
+}
+
+/* CARD INSPECTOR PANEL */
+.inspector {
+  background: var(--bg-panel);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  gap: 10px;
+}
+@media (min-width: 920px) {
+  .inspector { flex-direction: column; position: sticky; top: 10px; }
+}
+.insp-art {
+  width: 92px;
+  min-width: 92px;
+  aspect-ratio: 0.686;
+  border-radius: 6px;
+  border: 1px solid var(--gold);
+  background: #070d17;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: var(--muted);
+  text-align: center;
+}
+@media (min-width: 920px) { .insp-art { width: 100%; max-width: 210px; margin: 0 auto; } }
+.insp-art img { width: 100%; height: 100%; object-fit: cover; }
+.insp-info { flex: 1; min-width: 0; }
+.insp-name { font-size: 13px; font-weight: 800; color: var(--gold-bright); margin: 0 0 4px; }
+.insp-meta { font-size: 10px; color: var(--cyan-glow); margin-bottom: 5px; font-weight: 600; }
+.insp-stats { font-size: 11px; font-weight: 800; color: #fff; margin-bottom: 6px; }
+.insp-desc {
+  font-size: 11px;
+  line-height: 1.4;
+  color: #cbd5e1;
+  max-height: 95px;
+  overflow-y: auto;
+  background: rgba(6, 11, 20, 0.65);
+  padding: 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.15);
+}
+@media (min-width: 920px) { .insp-desc { max-height: 210px; } }
+
+/* MASTER DUEL PLAYMAT */
+.playmat {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.14) 0%, transparent 65%),
+    linear-gradient(180deg, #0b1628 0%, #0f213a 50%, #0b1628 100%);
+  border: 2px solid #284b7a;
+  border-radius: 14px;
+  padding: 8px;
+  box-shadow: inset 0 0 35px rgba(2, 6, 23, 0.9), 0 8px 24px rgba(0,0,0,0.6);
+  position: relative;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  align-items: center;
+}
+
+.zone {
+  aspect-ratio: 0.74;
+  background: var(--zone-bg);
+  border: 1px solid var(--zone-border);
+  border-radius: 6px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.zone:hover { border-color: var(--cyan-glow); }
+.zone.selected {
+  border: 2px solid var(--gold-bright);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.75);
+}
+.zone.targetable {
+  border: 2px solid #ef4444;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.85);
+  animation: pulseTarget 1s infinite;
+}
+@keyframes pulseTarget {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+
+.zone.emz {
+  border-color: rgba(234, 179, 8, 0.55);
+  background: rgba(30, 41, 59, 0.8);
+}
+.zone.field-spell { border-color: rgba(52, 211, 153, 0.45); }
+.zone.pile-zone {
+  background: rgba(9, 15, 28, 0.9);
+  border-style: dashed;
+  flex-direction: column;
+  gap: 2px;
+}
+.zone.spacer {
+  background: transparent;
+  border: none;
+  pointer-events: none;
+}
+
+.zone-label {
+  font-size: 7.5px;
+  font-weight: 800;
+  color: rgba(148, 163, 184, 0.65);
+  text-transform: uppercase;
+  text-align: center;
+  letter-spacing: 0.4px;
+  pointer-events: none;
+}
+.pile-count {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--gold-bright);
+}
+
+/* CARD RENDERING ON FIELD */
+.field-card {
+  width: 88%;
+  height: 92%;
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.8);
+  transition: transform 0.2s ease;
+}
+.field-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.field-card.def {
+  transform: rotate(90deg) scale(0.84);
+}
+.field-card.facedown {
+  background: repeating-linear-gradient(135deg, #3b1d14 0px, #3b1d14 6px, #1e0d08 6px, #1e0d08 12px);
+  border: 1.5px solid #b45309;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.field-card.facedown::after {
+  content: "";
+  width: 45%;
+  height: 55%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #090d16 40%, #92400e 100%);
+  border: 1px solid #d97706;
+}
+.field-card.facedown img { opacity: 0.18; }
+
+.card-badges {
+  position: absolute;
+  bottom: 1px;
+  left: 1px;
+  right: 1px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.badge-pill {
+  background: rgba(3, 7, 18, 0.88);
+  color: #fff;
+  font-size: 7.5px;
+  font-weight: 800;
+  padding: 1px 3px;
+  border-radius: 3px;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+}
+.badge-pill.xyz { border-color: var(--gold); color: var(--gold-bright); }
+.badge-pill.cnt { border-color: #34d399; color: #6ee7b7; }
+
+/* CONTEXT ACTION BAR */
+.action-dock {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  background: rgba(9, 16, 29, 0.95);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  border-radius: 10px;
+  padding: 7px;
+  margin-top: 8px;
+  min-height: 44px;
+  align-items: center;
+}
+.action-dock .hint { font-size: 11px; color: var(--muted); padding: 0 4px; }
+
+/* HAND AREA */
+.hand-dock {
+  background: linear-gradient(180deg, rgba(15, 26, 44, 0.9) 0%, rgba(7, 13, 24, 0.98) 100%);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 10px;
+  padding: 8px;
+  margin-top: 8px;
+}
+.hand-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--cyan-glow);
+  margin-bottom: 6px;
+}
+.hand-cards {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 4px 2px 6px;
+  min-height: 112px;
+}
+.hand-card {
+  width: 72px;
+  min-width: 72px;
+  border-radius: 6px;
+  border: 1.5px solid #64748b;
+  background: #090d16;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.hand-card img { width: 100%; aspect-ratio: 0.686; object-fit: cover; display: block; }
+.hand-card .hname {
+  font-size: 8.5px;
+  padding: 3px 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+.hand-card.selected {
+  transform: translateY(-7px);
+  border-color: var(--gold-bright);
+  box-shadow: 0 4px 14px rgba(250, 204, 21, 0.65);
+}
+
+/* LOG & DRAWERS */
+.panel-box {
+  background: var(--bg-panel);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 10px;
+  padding: 10px;
+  margin-top: 8px;
+}
+.panel-box h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--cyan-glow);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.duel-log {
+  max-height: 95px;
+  overflow-y: auto;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+.duel-log div { border-bottom: 1px solid rgba(148, 163, 184, 0.1); padding: 2px 0; }
+
+/* MODALS */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.85);
+  backdrop-filter: blur(4px);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 50;
+}
+.modal.show { display: flex; }
+@media (min-width: 700px) { .modal { align-items: center; padding: 16px; } }
+.modal-sheet {
+  background: #0d1726;
+  border: 1px solid var(--cyan-glow);
+  border-radius: 16px 16px 0 0;
+  width: 100%;
+  max-width: 760px;
+  max-height: 84vh;
+  overflow-y: auto;
+  padding: 14px;
+}
+@media (min-width: 700px) { .modal-sheet { border-radius: 14px; } }
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+}
+.modal-head h2 { margin: 0; font-size: 15px; color: var(--gold-bright); }
+
+.search-row { display: flex; gap: 6px; margin-bottom: 8px; }
+.search-row input, .search-row select {
+  flex: 1;
+  min-width: 0;
+  background: #060b14;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  border-radius: 6px;
+  color: #fff;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (min-width: 600px) { .card-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.grid-item {
+  background: #08101c;
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 7px;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.grid-item img { width: 100%; aspect-ratio: 0.686; object-fit: cover; border-radius: 4px; }
+.grid-item b { font-size: 9.5px; margin: 4px 0; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.grid-item .btn-row { display: flex; gap: 4px; }
+.grid-item .btn-row button { flex: 1; padding: 5px 2px; font-size: 9.5px; }
+
+.deck-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.deck-tabs button.active { background: #0284c7; border-color: var(--cyan-glow); }
+</style>
+</head>
+<body>
+
+<div class="hud-top">
+  <div class="brand">
+    <span class="brand-badge">MASTER</span>
+    <h1>YGO Combo Duel</h1>
+  </div>
+  <div class="hud-actions">
+    <button class="gold" id="btnSearch">＋ Buscar</button>
+    <button class="cyan" id="btnDeck">Deck (<span id="topDeckCount">0</span>/<span id="topExtraCount">0</span>)</button>
+    <button id="btnTools">Ferramentas</button>
+    <button id="btnNewDuel">Novo Duelo</button>
+  </div>
+</div>
+
+<div class="lp-bar-wrap">
+  <div class="player-box">
+    <span class="player-tag">VOCÊ • DUELISTA</span>
+    <div class="lp-controls">
+      <button data-lp="my" data-delta="-1000">-1k</button>
+      <button data-lp="my" data-delta="-100">-100</button>
+      <span class="lp-num" id="myLP">8000</span>
+      <button data-lp="my" data-delta="1000">+1k</button>
+    </div>
+    <div class="lp-meter"><div class="lp-fill" id="myLPBar"></div></div>
+  </div>
+
+  <div class="turn-hex">
+    <small>TURNO</small>
+    <strong id="turnNum">1</strong>
+  </div>
+
+  <div class="player-box opp">
+    <span class="player-tag">OPONENTE / DUMMY</span>
+    <div class="lp-controls">
+      <button data-lp="opp" data-delta="-1000">-1k</button>
+      <button data-lp="opp" data-delta="-100">-100</button>
+      <span class="lp-num" id="oppLP">8000</span>
+      <button data-lp="opp" data-delta="1000">+1k</button>
+    </div>
+    <div class="lp-meter"><div class="lp-fill" id="oppLPBar"></div></div>
+  </div>
+</div>
+
+<div class="phase-track" id="phaseTrack">
+  <button class="phase-chip active" data-phase="0">DP</button>
+  <button class="phase-chip" data-phase="1">SP</button>
+  <button class="phase-chip" data-phase="2">M1</button>
+  <button class="phase-chip battle" data-phase="3">BP</button>
+  <button class="phase-chip" data-phase="4">M2</button>
+  <button class="phase-chip" data-phase="5">EP</button>
+</div>
+
+<div class="arena-layout">
+  <aside class="inspector" id="inspector">
+    <div class="insp-art" id="inspArt">Selecione uma carta</div>
+    <div class="insp-info">
+      <h2 class="insp-name" id="inspName">YGO Combo Duel v0.3</h2>
+      <div class="insp-meta" id="inspMeta">Pronto para treinar combos ou simular duelo</div>
+      <div class="insp-stats" id="inspStats"></div>
+      <div class="insp-desc" id="inspDesc">Toque em "+ Buscar" ou "Deck" para carregar cartas (ou importe um .ydk em Ferramentas). Toque em qualquer carta no campo ou na mão para ver os efeitos e opções de invocação.</div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="playmat">
+      <div class="field-grid" id="boardGrid"></div>
+    </div>
+
+    <div class="action-dock" id="actionDock">
+      <span class="hint">Selecione uma carta na mão ou no campo para ver ações rápidas.</span>
+    </div>
+
+    <div class="hand-dock">
+      <div class="hand-header">
+        <span>SUA MÃO (<span id="handCount">0</span>)</span>
+        <div style="display:flex;gap:5px">
+          <button id="btnDraw">Comprar 1</button>
+          <button id="btnShuffle">Embaralhar</button>
+          <button id="btnToken">+ Token</button>
+          <button id="btnCoin">Moeda/Dado</button>
+        </div>
+      </div>
+      <div class="hand-cards" id="handList"></div>
+    </div>
+
+    <div class="panel-box">
+      <h3>
+        <span>Registro de Ações</span>
+        <button id="btnClearLog" style="padding:3px 7px;font-size:10px">Limpar</button>
+      </h3>
+      <div class="duel-log" id="duelLog"></div>
+    </div>
+  </main>
+</div>
+
+<div class="modal" id="searchModal">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h2>Banco de Cartas (YGOPRODeck)</h2>
+      <button data-close="searchModal">Fechar</button>
+    </div>
+    <div class="search-row">
+      <input id="searchInput" placeholder="Nome da carta (ex: Dragão Branco, Ash Blossom, Kashtira...)">
+      <select id="searchLang" style="max-width:95px">
+        <option value="pt">PT-BR</option>
+        <option value="en">EN</option>
+      </select>
+      <button class="gold" id="doSearch">Buscar</button>
+    </div>
+    <p id="searchStatus" style="font-size:11px;color:var(--muted);margin:4px 0 8px"></p>
+    <div class="card-grid" id="searchResults"></div>
+  </div>
+</div>
+
+<div class="modal" id="deckModal">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h2 id="deckModalTitle">Construtor de Deck</h2>
+      <button data-close="deckModal">Fechar</button>
+    </div>
+    <div class="deck-tabs" id="deckTabs">
+      <button class="active" data-tab="main">Main (<span id="tabMainCount">0</span>)</button>
+      <button data-tab="extra">Extra (<span id="tabExtraCount">0</span>)</button>
+      <button data-tab="side">Side (<span id="tabSideCount">0</span>)</button>
+    </div>
+    <div id="deckQuickActions" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+      <button id="btnLoadStarter" class="cyan">Carregar Deck Exemplo (Blue-Eyes)</button>
+      <button id="btnClearDeck" class="danger">Limpar Deck</button>
+    </div>
+    <div class="card-grid" id="deckGrid"></div>
+  </div>
+</div>
+
+<div class="modal" id="toolsModal">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h2>Ferramentas de Combo & Probabilidade</h2>
+      <button data-close="toolsModal">Fechar</button>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+      <button class="gold" id="btnExportYdk">Exportar .ydk</button>
+      <button class="cyan" id="btnImportYdk">Importar .ydk</button>
+      <input type="file" id="ydkFileInput" accept=".ydk,.txt" hidden>
+      <button id="btnSimHand">Simular Mão (5 cartas)</button>
+      <button id="btnSpawnDummy">Invocar Alvo no Oponente (2500 ATK)</button>
+    </div>
+    <div class="search-row">
+      <input id="probInput" placeholder="Nome da carta no Main Deck para probabilidade...">
+      <button class="gold" id="btnCalcProb">Calcular Chance</button>
+    </div>
+    <p id="toolMsg" style="font-size:11px;color:var(--cyan-glow);margin:6px 0"></p>
+    <div class="card-grid" id="simHandGrid"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const API = 'https://db.ygoprodeck.com/api/v7/cardinfo.php';
+  const $ = id => document.getElementById(id);
+
+  const state = {
+    decks: { main: [], extra: [], side: [] },
+    duel: {
+      turn: 1,
+      phase: 0,
+      lp: { my: 8000, opp: 8000 },
+      deck: [],
+      extra: [],
+      hand: [],
+      grave: [],
+      banished: [],
+      oppGrave: [],
+      oppBanished: [],
+      zones: {
+        oppSpell: Array(5).fill(null),
+        oppMonster: Array(5).fill(null),
+        oppField: null,
+        emz: Array(2).fill(null),
+        myField: null,
+        myMonster: Array(5).fill(null),
+        mySpell: Array(5).fill(null)
+      }
+    },
+    selection: null,
+    attackingSource: null,
+    activeDeckTab: 'main',
+    zoneViewMode: null
+  };
+
+  const PHASES = ['Draw Phase', 'Standby Phase', 'Main Phase 1', 'Battle Phase', 'Main Phase 2', 'End Phase'];
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function isExtraDeckCard(card) {
+    const t = String(card?.type || '') + ' ' + String(card?.frameType || '');
+    return /fusion|synchro|xyz|link|fusão|sincro/i.test(t);
+  }
+
+  function getCardImg(card, small = true) {
+    if (card?.isToken) return 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 175"><rect width="120" height="175" fill="#334155"/><rect x="8" y="8" width="104" height="159" fill="none" stroke="#94a3b8" stroke-width="3"/><text x="60" y="85" fill="#f8fafc" font-family="sans-serif" font-size="14" font-weight="bold" text-anchor="middle">TOKEN</text><text x="60" y="108" fill="#cbd5e1" font-family="sans-serif" font-size="10" text-anchor="middle">${card.atk}/${card.def}</text></svg>`);
+    const imgObj = card?.card_images?.[0];
+    if (!imgObj) return '';
+    return small ? (imgObj.image_url_small || imgObj.image_url) : (imgObj.image_url || imgObj.image_url_small);
+  }
+
+  function addLog(msg) {
+    const div = document.createElement('div');
+    div.textContent = `[T${state.duel.turn} • ${PHASES[state.duel.phase].split(' ')[0]}] ${msg}`;
+    $('duelLog').prepend(div);
+  }
+
+  function saveDecks() {
+    try {
+      localStorage.setItem('ygocd_master_decks_v1', JSON.stringify(state.decks));
+    } catch (_) {}
+  }
+
+  function loadDecks() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('ygocd_master_decks_v1') || 'null');
+      if (raw && Array.isArray(raw.main)) {
+        state.decks = {
+          main: raw.main || [],
+          extra: raw.extra || [],
+          side: raw.side || []
+        };
+        return;
+      }
+      const legacy = JSON.parse(localStorage.getItem('ygocd_state') || 'null');
+      if (legacy) {
+        state.decks.main = legacy.deck || [];
+        state.decks.extra = legacy.extra || [];
+      }
+    } catch (_) {}
+  }
+
+  function inspectCard(card) {
+    if (!card) return;
+    $('inspArt').innerHTML = `<img src="${getCardImg(card, false)}" alt="${esc(card.name)}">`;
+    $('inspName').textContent = card.name;
+    const meta = [card.type, card.race, card.attribute].filter(Boolean).join(' • ');
+    $('inspMeta').textContent = meta || 'Carta';
+    let stats = '';
+    if (card.level != null) stats += `Nível/Rank ${card.level}  `;
+    if (card.linkval != null) stats += `LINK-${card.linkval}  `;
+    if (card.atk != null) stats += `ATK ${card.atk}`;
+    if (card.def != null) stats += ` / DEF ${card.def}`;
+    $('inspStats').textContent = stats;
+    $('inspDesc').textContent = card.desc || '';
+  }
+
+  function renderBoard() {
+    const z = state.duel.zones;
+    const sel = state.selection;
+    const atkSrc = state.attackingSource;
+
+    const slotHTML = (key, idx, label, extraClass = '') => {
+      const unit = idx === null ? z[key] : z[key][idx];
+      const isSelected = sel && sel.area === 'zone' && sel.key === key && sel.index === idx;
+      const isTarget = atkSrc && (key === 'oppMonster' || (key === 'emz' && unit && unit.owner === 'opp'));
+      let inner = `<span class="zone-label">${label}</span>`;
+      if (unit) {
+        const c = unit.card;
+        const posCls = unit.position === 'DEF' ? 'def' : '';
+        const fdCls = unit.faceDown ? 'facedown' : '';
+        const xyzCount = unit.materials?.length || 0;
+        const cntCount = unit.counters || 0;
+        inner = `
+          <div class="field-card ${posCls} ${fdCls}">
+            <img src="${getCardImg(c, true)}" alt="${esc(c.name)}">
+            <div class="card-badges">
+              ${xyzCount ? `<span class="badge-pill xyz">XYZ:${xyzCount}</span>` : '<span></span>'}
+              ${cntCount ? `<span class="badge-pill cnt">★${cntCount}</span>` : ''}
+            </div>
+          </div>
+        `;
+      }
+      return `<div class="zone ${extraClass} ${isSelected ? 'selected' : ''} ${isTarget ? 'targetable' : ''}" data-zone="${key}" data-idx="${idx === null ? '' : idx}">${inner}</div>`;
+    };
+
+    const pileHTML = (pileKey, label, count) => `
+      <div class="zone pile-zone" data-pile="${pileKey}">
+        <span class="zone-label">${label}</span>
+        <span class="pile-count">${count}</span>
+      </div>
+    `;
+
+    let html = '';
+    html += pileHTML('oppBanished', 'BAN (OPP)', state.duel.oppBanished.length);
+    for (let i = 4; i >= 0; i--) html += slotHTML('oppSpell', i, 'M/T');
+    html += pileHTML('oppGrave', 'GY (OPP)', state.duel.oppGrave.length);
+
+    html += `<div class="zone spacer"></div>`;
+    for (let i = 4; i >= 0; i--) html += slotHTML('oppMonster', i, 'MON');
+    html += slotHTML('oppField', null, 'CAMPO', 'field-spell');
+
+    html += pileHTML('banished', 'BANIDAS', state.duel.banished.length);
+    html += `<div class="zone spacer"></div>`;
+    html += slotHTML('emz', 0, 'EMZ E', 'emz');
+    html += `<div class="zone spacer"></div>`;
+    html += slotHTML('emz', 1, 'EMZ D', 'emz');
+    html += `<div class="zone spacer"></div>`;
+    html += pileHTML('grave', 'GY', state.duel.grave.length);
+
+    html += slotHTML('myField', null, 'CAMPO', 'field-spell');
+    for (let i = 0; i < 5; i++) html += slotHTML('myMonster', i, 'MON');
+    html += pileHTML('deck', 'DECK', state.duel.deck.length);
+
+    html += pileHTML('extra', 'EXTRA', state.duel.extra.length);
+    for (let i = 0; i < 5; i++) html += slotHTML('mySpell', i, 'M/T');
+    html += `<div class="zone spacer"></div>`;
+
+    $('boardGrid').innerHTML = html;
+  }
+
+  function renderHand() {
+    $('handCount').textContent = state.duel.hand.length;
+    if (!state.duel.hand.length) {
+      $('handList').innerHTML = '<span style="font-size:11px;color:var(--muted);padding:12px">Mão vazia. Clique em "Comprar 1" ou "Novo Duelo".</span>';
+      return;
+    }
+    $('handList').innerHTML = state.duel.hand.map((c, idx) => {
+      const sel = state.selection?.area === 'hand' && state.selection.index === idx;
+      return `
+        <div class="hand-card ${sel ? 'selected' : ''}" data-hand-idx="${idx}">
+          <img src="${getCardImg(c, true)}" alt="${esc(c.name)}">
+          <div class="hname">${esc(c.name)}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderActionDock() {
+    const dock = $('actionDock');
+    if (state.attackingSource) {
+      dock.innerHTML = `
+        <span class="hint" style="color:#fca5a5;font-weight:700">Selecione um monstro do oponente no campo ou:</span>
+        <button class="danger" data-act="directAttack">Ataque Direto (${state.attackingSource.card.atk || 0})</button>
+        <button data-act="cancelAttack">Cancelar Ataque</button>
+      `;
+      return;
+    }
+
+    const sel = state.selection;
+    if (!sel) {
+      dock.innerHTML = '<span class="hint">Toque em uma carta na mão ou no campo para invocar, ativar, batalhar ou mover.</span>';
+      return;
+    }
+
+    if (sel.area === 'hand') {
+      const c = sel.card;
+      const isSpellTrap = /spell|trap|magia|armadilha/i.test(c.type || '');
+      const isField = /field|campo/i.test(c.race || '');
+      if (isSpellTrap) {
+        dock.innerHTML = `
+          ${isField ? `<button class="gold" data-act="playField">Ativar Campo</button>` : ''}
+          <button class="cyan" data-act="playSpell" data-fd="0">Ativar M/T</button>
+          <button data-act="playSpell" data-fd="1">Baixar M/T</button>
+          <button data-act="toGrave">Enviar ao GY</button>
+          <button data-act="toBanish">Banir</button>
+          <button data-act="toDeckTop">Topo Deck</button>
+        `;
+      } else {
+        dock.innerHTML = `
+          <button class="gold" data-act="summon" data-pos="ATK" data-fd="0">Invocar ATK</button>
+          <button class="cyan" data-act="summon" data-pos="DEF" data-fd="0">Invocar DEF</button>
+          <button data-act="summon" data-pos="DEF" data-fd="1">Baixar (Set)</button>
+          <button data-act="toGrave">Enviar ao GY</button>
+          <button data-act="toBanish">Banir</button>
+          <button data-act="toDeckTop">Topo Deck</button>
+        `;
+      }
+      return;
+    }
+
+    if (sel.area === 'zone') {
+      const unit = sel.index === null ? state.duel.zones[sel.key] : state.duel.zones[sel.key][sel.index];
+      if (!unit) return;
+      const isMonsterZone = sel.key.includes('Monster') || sel.key === 'emz';
+      dock.innerHTML = `
+        ${isMonsterZone && !unit.faceDown && unit.position === 'ATK' ? `<button class="danger" data-act="declareAttack">Atacar</button>` : ''}
+        ${isMonsterZone ? `<button class="cyan" data-act="togglePos">ATK / DEF</button>` : ''}
+        <button data-act="toggleFlip">${unit.faceDown ? 'Virar (Flip)' : 'Virar p/ Baixo'}</button>
+        <button data-act="addCounter">+1 Marcador</button>
+        ${isMonsterZone ? `<button data-act="overlaySel">Anexar (Xyz)</button>` : ''}
+        <button data-act="zoneToHand">Mão</button>
+        <button data-act="zoneToGrave">GY</button>
+        <button data-act="zoneToBanish">Banir</button>
+        <button data-act="zoneToExtra">Extra/Deck</button>
+      `;
+    }
+  }
+
+  function renderAll() {
+    $('topDeckCount').textContent = state.decks.main.length;
+    $('topExtraCount').textContent = state.decks.extra.length;
+    $('myLP').textContent = state.duel.lp.my;
+    $('oppLP').textContent = state.duel.lp.opp;
+    $('myLPBar').style.width = Math.min(100, (state.duel.lp.my / 8000) * 100) + '%';
+    $('oppLPBar').style.width = Math.min(100, (state.duel.lp.opp / 8000) * 100) + '%';
+    $('turnNum').textContent = state.duel.turn;
+
+    $('phaseTrack').querySelectorAll('.phase-chip').forEach((el, idx) => {
+      el.classList.toggle('active', idx === state.duel.phase);
+    });
+
+    renderBoard();
+    renderHand();
+    renderActionDock();
+  }
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function startNewDuel(confirmReset = true) {
+    if (confirmReset && state.duel.hand.length > 0 && !confirm('Reiniciar o duelo atual?')) return;
+    state.duel.turn = 1;
+    state.duel.phase = 0;
+    state.duel.lp = { my: 8000, opp: 8000 };
+    state.duel.deck = shuffle(state.decks.main.map(c => ({ ...c })));
+    state.duel.extra = state.decks.extra.map(c => ({ ...c }));
+    state.duel.hand = [];
+    state.duel.grave = [];
+    state.duel.banished = [];
+    state.duel.oppGrave = [];
+    state.duel.oppBanished = [];
+    state.duel.zones = {
+      oppSpell: Array(5).fill(null),
+      oppMonster: Array(5).fill(null),
+      oppField: null,
+      emz: Array(2).fill(null),
+      myField: null,
+      myMonster: Array(5).fill(null),
+      mySpell: Array(5).fill(null)
+    };
+    state.selection = null;
+    state.attackingSource = null;
+
+    for (let i = 0; i < 5 && state.duel.deck.length; i++) {
+      state.duel.hand.push(state.duel.deck.shift());
+    }
+    $('duelLog').innerHTML = '';
+    addLog(`Duelo iniciado! Mão inicial de ${state.duel.hand.length} cartas comprada.`);
+    renderAll();
+  }
+
+  function drawCard() {
+    if (!state.duel.deck.length) {
+      addLog('Deck vazio! Não é possível comprar.');
+      return;
+    }
+    const c = state.duel.deck.shift();
+    state.duel.hand.push(c);
+    inspectCard(c);
+    addLog(`Comprou: ${c.name}.`);
+    renderAll();
+  }
+
+  function findFreeSlot(arr) {
+    const order = [2, 1, 3, 0, 4];
+    for (const idx of order) {
+      if (!arr[idx]) return idx;
+    }
+    return -1;
+  }
+
+  function getUnitAt(key, idx) {
+    return idx === null ? state.duel.zones[key] : state.duel.zones[key][idx];
+  }
+
+  function setUnitAt(key, idx, val) {
+    if (idx === null) state.duel.zones[key] = val;
+    else state.duel.zones[key][idx] = val;
+  }
+
+  $('actionDock').addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const act = btn.dataset.act;
+
+    if (act === 'cancelAttack') {
+      state.attackingSource = null;
+      renderAll();
+      return;
+    }
+
+    if (act === 'directAttack' && state.attackingSource) {
+      const atk = Number(state.attackingSource.card.atk) || 0;
+      state.duel.lp.opp = Math.max(0, state.duel.lp.opp - atk);
+      addLog(`${state.attackingSource.card.name} atacou diretamente causando ${atk} de dano!`);
+      state.attackingSource = null;
+      renderAll();
+      return;
+    }
+
+    const sel = state.selection;
+    if (!sel) return;
+
+    if (sel.area === 'hand') {
+      const card = sel.card;
+      if (act === 'summon') {
+        const slot = findFreeSlot(state.duel.zones.myMonster);
+        if (slot < 0) return alert('Zonas de Monstros Principais cheias.');
+        state.duel.hand.splice(sel.index, 1);
+        const pos = btn.dataset.pos;
+        const fd = btn.dataset.fd === '1';
+        setUnitAt('myMonster', slot, { card, position: pos, faceDown: fd, owner: 'my', materials: [], counters: 0 });
+        addLog(fd ? 'Baixou um monstro em Defesa.' : `Invocou ${card.name} em ${pos}.`);
+      } else if (act === 'playSpell') {
+        const slot = findFreeSlot(state.duel.zones.mySpell);
+        if (slot < 0) return alert('Zonas de Magia/Armadilha cheias.');
+        state.duel.hand.splice(sel.index, 1);
+        const fd = btn.dataset.fd === '1';
+        setUnitAt('mySpell', slot, { card, position: 'ATK', faceDown: fd, owner: 'my', materials: [], counters: 0 });
+        addLog(fd ? 'Baixou uma carta na Zona M/T.' : `Ativou ${card.name}.`);
+      } else if (act === 'playField') {
+        if (state.duel.zones.myField) state.duel.grave.push(state.duel.zones.myField.card);
+        state.duel.hand.splice(sel.index, 1);
+        setUnitAt('myField', null, { card, position: 'ATK', faceDown: false, owner: 'my', materials: [], counters: 0 });
+        addLog(`Ativou Magia de Campo: ${card.name}.`);
+      } else if (act === 'toGrave') {
+        state.duel.hand.splice(sel.index, 1);
+        state.duel.grave.push(card);
+        addLog(`Enviou ${card.name} da mão ao Cemitério.`);
+      } else if (act === 'toBanish') {
+        state.duel.hand.splice(sel.index, 1);
+        state.duel.banished.push(card);
+        addLog(`Baniu ${card.name} da mão.`);
+      } else if (act === 'toDeckTop') {
+        state.duel.hand.splice(sel.index, 1);
+        state.duel.deck.unshift(card);
+        addLog(`Devolveu ${card.name} ao topo do Deck.`);
+      }
+      state.selection = null;
+      renderAll();
+      return;
+    }
+
+    if (sel.area === 'zone') {
+      const unit = getUnitAt(sel.key, sel.index);
+      if (!unit) return;
+
+      if (act === 'declareAttack') {
+        state.attackingSource = { key: sel.key, index: sel.index, card: unit.card };
+        addLog(`${unit.card.name} declarou ataque...`);
+        renderAll();
+        return;
+      }
+      if (act === 'togglePos') {
+        unit.position = unit.position === 'ATK' ? 'DEF' : 'ATK';
+        if (unit.position === 'ATK') unit.faceDown = false;
+        addLog(`${unit.card.name} mudou para ${unit.position}.`);
+      } else if (act === 'toggleFlip') {
+        unit.faceDown = !unit.faceDown;
+        addLog(unit.faceDown ? `Virou ${unit.card.name} para baixo.` : `Virou ${unit.card.name} para cima!`);
+      } else if (act === 'addCounter') {
+        unit.counters = (unit.counters || 0) + 1;
+        addLog(`Adicionou marcador em ${unit.card.name} (Total: ${unit.counters}).`);
+      } else if (act === 'overlaySel') {
+        if (!state.duel.hand.length) return alert('Precisa de uma carta na mão para anexar como material Xyz.');
+        const mat = state.duel.hand.shift();
+        unit.materials = unit.materials || [];
+        unit.materials.push(mat);
+        addLog(`Anexou ${mat.name} como matéria Xyz de ${unit.card.name}.`);
+      } else if (act === 'zoneToHand') {
+        if (unit.materials?.length) state.duel.grave.push(...unit.materials);
+        setUnitAt(sel.key, sel.index, null);
+        state.duel.hand.push(unit.card);
+        addLog(`Devolveu ${unit.card.name} à mão.`);
+        state.selection = null;
+      } else if (act === 'zoneToGrave') {
+        if (unit.materials?.length) state.duel.grave.push(...unit.materials);
+        setUnitAt(sel.key, sel.index, null);
+        if (unit.owner === 'opp') state.duel.oppGrave.push(unit.card);
+        else if (!unit.card.isToken) state.duel.grave.push(unit.card);
+        addLog(`Enviou ${unit.card.name} ao Cemitério.`);
+        state.selection = null;
+      } else if (act === 'zoneToBanish') {
+        if (unit.materials?.length) state.duel.grave.push(...unit.materials);
+        setUnitAt(sel.key, sel.index, null);
+        if (unit.owner === 'opp') state.duel.oppBanished.push(unit.card);
+        else if (!unit.card.isToken) state.duel.banished.push(unit.card);
+        addLog(`Baniu ${unit.card.name} do campo.`);
+        state.selection = null;
+      } else if (act === 'zoneToExtra') {
+        if (unit.materials?.length) state.duel.grave.push(...unit.materials);
+        setUnitAt(sel.key, sel.index, null);
+        if (!unit.card.isToken) {
+          if (isExtraDeckCard(unit.card)) state.duel.extra.push(unit.card);
+          else { state.duel.deck.push(unit.card); shuffle(state.duel.deck); }
+        }
+        addLog(`Devolveu ${unit.card.name} ao Deck/Extra.`);
+        state.selection = null;
+      }
+      renderAll();
+    }
+  });
+
+  $('boardGrid').addEventListener('click', e => {
+    const pileEl = e.target.closest('[data-pile]');
+    if (pileEl) {
+      openPileViewer(pileEl.dataset.pile);
+      return;
+    }
+
+    const zoneEl = e.target.closest('[data-zone]');
+    if (!zoneEl) return;
+    const key = zoneEl.dataset.zone;
+    const idx = zoneEl.dataset.idx === '' ? null : Number(zoneEl.dataset.idx);
+    const targetUnit = getUnitAt(key, idx);
+
+    if (state.attackingSource && targetUnit && (key === 'oppMonster' || key === 'emz')) {
+      resolveBattle(state.attackingSource, { key, idx, unit: targetUnit });
+      return;
+    }
+
+    if (state.selection?.area === 'hand' && !targetUnit) {
+      const card = state.selection.card;
+      const isMonsterTarget = key === 'myMonster' || key === 'emz';
+      const isSpellTarget = key === 'mySpell';
+      const isFieldTarget = key === 'myField';
+      if (isMonsterTarget || isSpellTarget || isFieldTarget) {
+        state.duel.hand.splice(state.selection.index, 1);
+        setUnitAt(key, idx, { card, position: 'ATK', faceDown: false, owner: 'my', materials: [], counters: 0 });
+        addLog(`Colocou ${card.name} diretamente na zona selecionada.`);
+        state.selection = null;
+        renderAll();
+        return;
+      }
+    }
+
+    if (targetUnit) {
+      state.selection = { area: 'zone', key, index: idx, card: targetUnit.card };
+      inspectCard(targetUnit.card);
+      renderAll();
+    } else {
+      state.selection = null;
+      renderAll();
+    }
+  });
+
+  function resolveBattle(attacker, defender) {
+    const atkVal = Number(attacker.card.atk) || 0;
+    const defUnit = defender.unit;
+    defUnit.faceDown = false;
+    const defStat = defUnit.position === 'ATK' ? (Number(defUnit.card.atk) || 0) : (Number(defUnit.card.def) || 0);
+
+    if (defUnit.position === 'ATK') {
+      if (atkVal > defStat) {
+        const diff = atkVal - defStat;
+        state.duel.lp.opp = Math.max(0, state.duel.lp.opp - diff);
+        setUnitAt(defender.key, defender.idx, null);
+        state.duel.oppGrave.push(defUnit.card);
+        addLog(`${attacker.card.name} (${atkVal}) destruiu ${defUnit.card.name} (${defStat})! Oponente sofreu ${diff} de dano.`);
+      } else if (atkVal < defStat) {
+        const diff = defStat - atkVal;
+        state.duel.lp.my = Math.max(0, state.duel.lp.my - diff);
+        setUnitAt(attacker.key, attacker.index, null);
+        if (!attacker.card.isToken) state.duel.grave.push(attacker.card);
+        addLog(`${attacker.card.name} foi destruído por ${defUnit.card.name}! Você sofreu ${diff} de dano.`);
+      } else {
+        setUnitAt(defender.key, defender.idx, null);
+        setUnitAt(attacker.key, attacker.index, null);
+        state.duel.oppGrave.push(defUnit.card);
+        if (!attacker.card.isToken) state.duel.grave.push(attacker.card);
+        addLog(`Empate! ${attacker.card.name} e ${defUnit.card.name} foram ambos destruídos.`);
+      }
+    } else {
+      if (atkVal > defStat) {
+        setUnitAt(defender.key, defender.idx, null);
+        state.duel.oppGrave.push(defUnit.card);
+        addLog(`${attacker.card.name} destruiu ${defUnit.card.name} em Defesa!`);
+      } else if (atkVal < defStat) {
+        const diff = defStat - atkVal;
+        state.duel.lp.my = Math.max(0, state.duel.lp.my - diff);
+        addLog(`Defesa impenetrável! Você sofreu ${diff} de dano de reflexão.`);
+      } else {
+        addLog(`Nenhum monstro foi destruído (ATK igual à DEF).`);
+      }
+    }
+    state.attackingSource = null;
+    state.selection = null;
+    renderAll();
+  }
+
+  $('handList').addEventListener('click', e => {
+    const el = e.target.closest('[data-hand-idx]');
+    if (!el) return;
+    const idx = Number(el.dataset.handIdx);
+    const card = state.duel.hand[idx];
+    if (!card) return;
+    state.attackingSource = null;
+    state.selection = { area: 'hand', index: idx, card };
+    inspectCard(card);
+    renderAll();
+  });
+
+  $('btnNewDuel').onclick = () => startNewDuel(true);
+  $('btnDraw').onclick = drawCard;
+  $('btnShuffle').onclick = () => { shuffle(state.duel.deck); addLog('Deck Principal embaralhado.'); renderAll(); };
+  $('btnClearLog').onclick = () => { $('duelLog').innerHTML = ''; };
+
+  $('btnToken').onclick = () => {
+    const slot = findFreeSlot(state.duel.zones.myMonster);
+    if (slot < 0) return alert('Sem zona livre para Token.');
+    const token = { id: Date.now(), name: 'Ficha de Treino (Token)', type: 'Token', atk: 0, def: 0, isToken: true, desc: 'Monstro Ficha invocado manualmente.' };
+    setUnitAt('myMonster', slot, { card: token, position: 'DEF', faceDown: false, owner: 'my', materials: [], counters: 0 });
+    addLog('Invocou 1 Ficha (Token 0/0) em Defesa.');
+    renderAll();
+  };
+
+  $('btnCoin').onclick = () => {
+    const coin = Math.random() < 0.5 ? 'CARA' : 'COROA';
+    const die = Math.floor(Math.random() * 6) + 1;
+    addLog(`Sorteio: Moeda = ${coin} | Dado D6 = ${die}.`);
+  };
+
+  document.querySelectorAll('[data-lp]').forEach(btn => {
+    btn.onclick = () => {
+      const who = btn.dataset.lp;
+      const delta = Number(btn.dataset.delta);
+      state.duel.lp[who] = Math.max(0, state.duel.lp[who] + delta);
+      renderAll();
+    };
+  });
+
+  $('phaseTrack').addEventListener('click', e => {
+    const chip = e.target.closest('[data-phase]');
+    if (!chip) return;
+    const nextPhase = Number(chip.dataset.phase);
+    if (nextPhase === 0 && state.duel.phase === 5) {
+      state.duel.turn++;
+      addLog(`--- Início do Turno ${state.duel.turn} ---`);
+      if (state.duel.deck.length) drawCard();
+    }
+    state.duel.phase = nextPhase;
+    state.attackingSource = null;
+    addLog(`Entrou na ${PHASES[nextPhase]}.`);
+    renderAll();
+  });
+
+  document.querySelectorAll('[data-close]').forEach(b => {
+    b.onclick = () => $(b.dataset.close).classList.remove('show');
+  });
+  $('btnSearch').onclick = () => { $('searchModal').classList.add('show'); $('searchInput').focus(); };
+  $('btnTools').onclick = () => $('toolsModal').classList.add('show');
+
+  async function executeSearch() {
+    const q = $('searchInput').value.trim();
+    if (!q) return;
+    const lang = $('searchLang').value;
+    $('searchStatus').textContent = 'Pesquisando no banco de dados...';
+    $('searchResults').innerHTML = '';
+
+    const urls = lang === 'pt'
+      ? [`${API}?fname=${encodeURIComponent(q)}&language=pt&num=36&offset=0`, `${API}?fname=${encodeURIComponent(q)}&num=36&offset=0`]
+      : [`${API}?fname=${encodeURIComponent(q)}&num=36&offset=0`];
+
+    for (const url of urls) {
+      try {
+        const res = await fetch(url);
+        const json = await res.json();
+        if (!res.ok || !json.data) continue;
+        window._lastSearchList = json.data;
+        $('searchStatus').textContent = `${json.data.length} carta(s) encontrada(s). Toque para adicionar ao Deck.`;
+        $('searchResults').innerHTML = json.data.map((c, i) => `
+          <div class="grid-item">
+            <img loading="lazy" src="${getCardImg(c, true)}" alt="${esc(c.name)}">
+            <b>${esc(c.name)}</b>
+            <div class="btn-row">
+              <button class="gold" data-add-idx="${i}" data-target="auto">+ Deck</button>
+              <button data-add-idx="${i}" data-target="side">+ Side</button>
+            </div>
+          </div>
+        `).join('');
+        return;
+      } catch (_) {}
+    }
+    $('searchStatus').textContent = 'Nenhuma carta encontrada ou falha na conexão com YGOPRODeck.';
+  }
+
+  $('doSearch').onclick = executeSearch;
+  $('searchInput').addEventListener('keydown', e => { if (e.key === 'Enter') executeSearch(); });
+
+  $('searchResults').addEventListener('click', e => {
+    const btn = e.target.closest('[data-add-idx]');
+    if (!btn) return;
+    const card = window._lastSearchList?.[Number(btn.dataset.addIdx)];
+    if (!card) return;
+    inspectCard(card);
+    const bucket = btn.dataset.target === 'side' ? 'side' : (isExtraDeckCard(card) ? 'extra' : 'main');
+    const copies = [...state.decks.main, ...state.decks.extra, ...state.decks.side].filter(x => x.id === card.id).length;
+    if (copies >= 3) {
+      alert('Limite máximo de 3 cópias por carta atingido.');
+      return;
+    }
+    state.decks[bucket].push(card);
+    saveDecks();
+    renderAll();
+    const orig = btn.textContent;
+    btn.textContent = '✓ OK';
+    setTimeout(() => { btn.textContent = orig; }, 700);
+  });
+
+  function openDeckBuilder() {
+    state.zoneViewMode = null;
+    $('deckModalTitle').textContent = 'Construtor de Deck';
+    $('deckTabs').style.display = 'flex';
+    $('deckQuickActions').style.display = 'flex';
+    renderDeckModal();
+    $('deckModal').classList.add('show');
+  }
+
+  function openPileViewer(pileKey) {
+    const labels = {
+      grave: 'Seu Cemitério (GY)',
+      banished: 'Suas Cartas Banidas',
+      extra: 'Seu Deck Extra',
+      deck: 'Seu Deck Principal (Apenas Treino)',
+      oppGrave: 'Cemitério do Oponente',
+      oppBanished: 'Banidas do Oponente'
+    };
+    state.zoneViewMode = pileKey;
+    $('deckModalTitle').textContent = labels[pileKey] || 'Zona';
+    $('deckTabs').style.display = 'none';
+    $('deckQuickActions').style.display = 'none';
+    renderPileModal(pileKey);
+    $('deckModal').classList.add('show');
+  }
+
+  function renderDeckModal() {
+    $('tabMainCount').textContent = state.decks.main.length;
+    $('tabExtraCount').textContent = state.decks.extra.length;
+    $('tabSideCount').textContent = state.decks.side.length;
+    $('deckTabs').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.tab === state.activeDeckTab));
+
+    const list = state.decks[state.activeDeckTab];
+    if (!list.length) {
+      $('deckGrid').innerHTML = '<p style="grid-column:1/-1;font-size:12px;color:var(--muted)">Nenhuma carta nesta seção ainda.</p>';
+      return;
+    }
+    $('deckGrid').innerHTML = list.map((c, idx) => `
+      <div class="grid-item">
+        <img src="${getCardImg(c, true)}" alt="${esc(c.name)}" data-insp-deck="${idx}">
+        <b>${esc(c.name)}</b>
+        <div class="btn-row">
+          <button class="danger" data-rem-deck="${idx}">Remover</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderPileModal(pileKey) {
+    const list = state.duel[pileKey] || [];
+    if (!list.length) {
+      $('deckGrid').innerHTML = '<p style="grid-column:1/-1;font-size:12px;color:var(--muted)">Esta zona está vazia.</p>';
+      return;
+    }
+    const isMyZone = !pileKey.startsWith('opp');
+    $('deckGrid').innerHTML = list.map((c, idx) => `
+      <div class="grid-item">
+        <img src="${getCardImg(c, true)}" alt="${esc(c.name)}" data-insp-pile="${idx}">
+        <b>${esc(c.name)}</b>
+        ${isMyZone ? `
+          <div class="btn-row">
+            <button class="gold" data-pile-act="summon" data-pile-idx="${idx}">Invocar</button>
+            <button class="cyan" data-pile-act="hand" data-pile-idx="${idx}">Mão</button>
+          </div>
+        ` : ''}
+      </div>
+    `).join('');
+  }
+
+  $('btnDeck').onclick = openDeckBuilder;
+  $('deckTabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-tab]');
+    if (!b) return;
+    state.activeDeckTab = b.dataset.tab;
+    renderDeckModal();
+  });
+
+  $('deckGrid').addEventListener('click', e => {
+    const rem = e.target.closest('[data-rem-deck]');
+    if (rem) {
+      state.decks[state.activeDeckTab].splice(Number(rem.dataset.remDeck), 1);
+      saveDecks();
+      renderDeckModal();
+      renderAll();
+      return;
+    }
+
+    const inspD = e.target.closest('[data-insp-deck]');
+    if (inspD) {
+      inspectCard(state.decks[state.activeDeckTab][Number(inspD.dataset.inspDeck)]);
+      return;
+    }
+
+    const inspP = e.target.closest('[data-insp-pile]');
+    if (inspP && state.zoneViewMode) {
+      inspectCard(state.duel[state.zoneViewMode][Number(inspP.dataset.inspPile)]);
+      return;
+    }
+
+    const pAct = e.target.closest('[data-pile-act]');
+    if (pAct && state.zoneViewMode) {
+      const idx = Number(pAct.dataset.pileIdx);
+      const card = state.duel[state.zoneViewMode][idx];
+      if (!card) return;
+      state.duel[state.zoneViewMode].splice(idx, 1);
+      if (pAct.dataset.pileAct === 'hand') {
+        state.duel.hand.push(card);
+        addLog(`Adicionou ${card.name} (${state.zoneViewMode}) à mão.`);
+      } else {
+        const isExtra = isExtraDeckCard(card);
+        if (isExtra && state.duel.zones.emz.some(x => !x)) {
+          const emzIdx = state.duel.zones.emz.findIndex(x => !x);
+          setUnitAt('emz', emzIdx, { card, position: 'ATK', faceDown: false, owner: 'my', materials: [], counters: 0 });
+        } else {
+          const slot = findFreeSlot(state.duel.zones.myMonster);
+          if (slot >= 0) setUnitAt('myMonster', slot, { card, position: 'ATK', faceDown: false, owner: 'my', materials: [], counters: 0 });
+          else state.duel.hand.push(card);
+        }
+        addLog(`Invocou Especialmente ${card.name} de ${state.zoneViewMode}.`);
+      }
+      $('deckModal').classList.remove('show');
+      renderAll();
+    }
+  });
+
+  $('btnClearDeck').onclick = () => {
+    if (!confirm('Limpar todo o Main, Extra e Side Deck?')) return;
+    state.decks = { main: [], extra: [], side: [] };
+    saveDecks();
+    renderDeckModal();
+    renderAll();
+  };
+
+  $('btnLoadStarter').onclick = async () => {
+    $('btnLoadStarter').disabled = true;
+    $('btnLoadStarter').textContent = 'Carregando...';
+    const sampleIds = [
+      89631139, 89631139, 89631139,
+      38517737, 38517737, 38517737,
+      8240199, 8240199, 8240199,
+      71039903, 71039903, 71039903,
+      38814750, 38814750,
+      48800175, 48800175, 48800175,
+      6853254, 6853254, 6853254,
+      38120068, 38120068, 38120068,
+      14558127, 14558127,
+      24224830, 24224830,
+      23995346, 56532353, 59822133, 63767246, 9012916
+    ];
+    try {
+      const unique = [...new Set(sampleIds)];
+      const res = await fetch(`${API}?id=${unique.join(',')}`);
+      const json = await res.json();
+      const map = new Map(json.data.map(c => [c.id, c]));
+      state.decks = { main: [], extra: [], side: [] };
+      for (const id of sampleIds) {
+        const c = map.get(id);
+        if (!c) continue;
+        if (isExtraDeckCard(c)) state.decks.extra.push(c);
+        else state.decks.main.push(c);
+      }
+      saveDecks();
+      renderDeckModal();
+      startNewDuel(false);
+    } catch (_) {
+      alert('Falha ao baixar cartas de exemplo.');
+    } finally {
+      $('btnLoadStarter').disabled = false;
+      $('btnLoadStarter').textContent = 'Carregar Deck Exemplo (Blue-Eyes)';
+    }
+  };
+
+  $('btnExportYdk').onclick = () => {
+    const lines = [
+      '#created by YGO Combo Duel Master Edition',
+      '#main', ...state.decks.main.map(c => c.id),
+      '#extra', ...state.decks.extra.map(c => c.id),
+      '!side', ...state.decks.side.map(c => c.id)
+    ];
+    const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'deck-master.ydk';
+    a.click();
+    URL.revokeObjectURL(url);
+    $('toolMsg').textContent = 'Arquivo deck-master.ydk exportado com sucesso!';
+  };
+
+  $('btnImportYdk').onclick = () => $('ydkFileInput').click();
+  $('ydkFileInput').onchange = async e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    const sections = { main: [], extra: [], side: [] };
+    let mode = 'main';
+    for (const rawLine of text.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (line === '#main') { mode = 'main'; continue; }
+      if (line === '#extra') { mode = 'extra'; continue; }
+      if (line === '!side') { mode = 'side'; continue; }
+      if (/^\d+$/.test(line)) sections[mode].push(Number(line));
+    }
+    const allIds = [...new Set([...sections.main, ...sections.extra, ...sections.side])];
+    if (!allIds.length) {
+      $('toolMsg').textContent = 'Nenhum ID válido encontrado no arquivo .ydk.';
+      return;
+    }
+    $('toolMsg').textContent = `Carregando ${allIds.length} cartas únicas...`;
+    try {
+      const res = await fetch(`${API}?id=${allIds.join(',')}`);
+      const json = await res.json();
+      const map = new Map(json.data.map(c => [c.id, c]));
+      state.decks.main = sections.main.map(id => map.get(id)).filter(Boolean);
+      state.decks.extra = sections.extra.map(id => map.get(id)).filter(Boolean);
+      state.decks.side = sections.side.map(id => map.get(id)).filter(Boolean);
+      saveDecks();
+      renderAll();
+      $('toolMsg').textContent = `Importado: ${state.decks.main.length} Main / ${state.decks.extra.length} Extra / ${state.decks.side.length} Side.`;
+    } catch (err) {
+      $('toolMsg').textContent = 'Erro ao importar .ydk: ' + err.message;
+    }
+    e.target.value = '';
+  };
+
+  $('btnSimHand').onclick = () => {
+    if (state.decks.main.length < 5) {
+      $('toolMsg').textContent = 'Adicione pelo menos 5 cartas ao Main Deck.';
+      return;
+    }
+    const hand = shuffle([...state.decks.main]).slice(0, 5);
+    $('toolMsg').textContent = 'Mão inicial de 5 cartas simulada:';
+    $('simHandGrid').innerHTML = hand.map(c => `
+      <div class="grid-item">
+        <img src="${getCardImg(c, true)}" alt="${esc(c.name)}">
+        <b>${esc(c.name)}</b>
+      </div>
+    `).join('');
+  };
+
+  $('btnCalcProb').onclick = () => {
+    const q = $('probInput').value.trim().toLowerCase();
+    if (!q) return;
+    const N = state.decks.main.length;
+    const K = state.decks.main.filter(c => String(c.name || '').toLowerCase().includes(q)).length;
+    const n = Math.min(5, N);
+    if (!N || !K) {
+      $('toolMsg').textContent = 'Carta não encontrada no Main Deck.';
+      return;
+    }
+    const comb = (a, b) => {
+      if (b < 0 || b > a) return 0;
+      let res = 1;
+      for (let i = 1; i <= b; i++) res = (res * (a - b + i)) / i;
+      return res;
+    };
+    const pZero = comb(N - K, n) / comb(N, n);
+    const pAtLeastOne = (1 - pZero) * 100;
+    $('toolMsg').textContent = `${K} cópia(s) em ${N} cartas → Probabilidade exata de abrir com 1+ na mão inicial (5 cartas): ${pAtLeastOne.toFixed(2)}%.`;
+  };
+
+  $('btnSpawnDummy').onclick = () => {
+    const slot = findFreeSlot(state.duel.zones.oppMonster);
+    if (slot < 0) return alert('Campo do oponente cheio.');
+    const dummy = { id: Date.now(), name: 'Alvo de Treino (2500/2000)', type: 'Normal Monster', atk: 2500, def: 2000, isToken: true, desc: 'Monstro de treino invocado no campo do oponente para testar batalha.' };
+    setUnitAt('oppMonster', slot, { card: dummy, position: 'ATK', faceDown: false, owner: 'opp', materials: [], counters: 0 });
+    addLog('Invocou um monstro alvo (2500 ATK) no campo do oponente.');
+    $('toolsModal').classList.remove('show');
+    renderAll();
+  };
+
+  loadDecks();
+  if (state.decks.main.length) startNewDuel(false);
+  else renderAll();
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
